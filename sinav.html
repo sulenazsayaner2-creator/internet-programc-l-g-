@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>PHP Final Sınavı - Anında Geri Bildirimli</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f4f8; color: #1e2a3e; padding: 20px; line-height: 1.5; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; border-radius: 28px; box-shadow: 0 20px 35px -12px rgba(0,0,0,0.15); padding: 25px 30px 40px; }
+        h1 { font-size: 1.9rem; background: linear-gradient(135deg, #0f2b3d, #1b4f6e); background-clip: text; -webkit-background-clip: text; color: transparent; margin-bottom: 0.25rem; }
+        .sub { color: #2c6e9e; border-left: 5px solid #2c6e9e; padding-left: 15px; margin-bottom: 30px; font-weight: 500; }
+        .stats-bar { background: #e9f0f5; border-radius: 60px; padding: 12px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-bottom: 35px; gap: 15px; font-weight: 600; }
+        .question-counter { background: #1e4663; color: white; padding: 6px 18px; border-radius: 40px; font-size: 0.9rem; }
+        .score-badge { background: #1e7e34; color: white; padding: 6px 18px; border-radius: 40px; font-size: 0.9rem; }
+        .submit-btn { background: #1e7e34; color: white; border: none; padding: 10px 28px; border-radius: 40px; font-size: 1.1rem; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .submit-btn:hover { background: #0f5a24; transform: scale(1.02); }
+        .reset-btn { background: #6c757d; margin-left: 12px; }
+        .reset-btn:hover { background: #495057; }
+        .question-card { background: #ffffff; border-radius: 24px; margin-bottom: 24px; padding: 18px 22px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid #e2edf2; transition: all 0.2s ease; }
+        .question-text { font-weight: 700; font-size: 1.05rem; margin-bottom: 18px; background: #fef9e3; padding: 8px 14px; border-radius: 20px; color: #2c3e2f; }
+        .options { display: flex; flex-direction: column; gap: 12px; padding-left: 12px; }
+        .option { display: flex; align-items: center; gap: 14px; cursor: pointer; padding: 6px 12px; border-radius: 40px; transition: background 0.1s; }
+        .option:hover { background: #f1f9fe; }
+        input[type="radio"] { width: 18px; height: 18px; accent-color: #1e7e34; cursor: pointer; }
+        .option-letter { font-weight: 800; width: 28px; color: #1e4663; }
+        .option-text { color: #1f2d3d; }
+        .feedback { margin-top: 12px; padding: 8px 16px; border-radius: 30px; font-size: 0.85rem; font-weight: 500; display: inline-block; }
+        .feedback.correct { background: #d4edda; color: #155724; border-left: 4px solid #28a745; }
+        .feedback.wrong { background: #f8d7da; color: #721c24; border-left: 4px solid #dc3545; }
+        .result-area { margin-top: 45px; background: #eef2fa; border-radius: 32px; padding: 25px; text-align: center; border-top: 4px solid #2c6e9e; display: none; }
+        .result-stats { display: flex; justify-content: center; gap: 35px; flex-wrap: wrap; margin: 20px 0; }
+        .stat-badge { background: white; border-radius: 60px; padding: 12px 28px; font-weight: bold; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .footer-note { margin-top: 30px; text-align: center; font-size: 0.8rem; color: #5d7184; }
+        @media (max-width: 700px) { .container { padding: 15px; } .question-card { padding: 12px 16px; } }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>📚 PHP & Web Güvenliği Final Sınavı</h1>
+    <div class="sub">150 soru • Anında geri bildirim • Her cevapta doğru/yanlış öğrenin</div>
+    <div class="stats-bar">
+        <div class="question-counter" id="answeredCountDisplay">✅ Cevaplanan: 0 / 150</div>
+        <div class="score-badge" id="scoreDisplay">🎯 Anlık Başarı: 0%</div>
+        <div>
+            <button class="submit-btn" id="submitExam">📌 SINAVI BİTİR & RAPOR AL</button>
+            <button class="submit-btn reset-btn" id="resetExam">⟳ TÜM CEVAPLARI TEMİZLE</button>
+        </div>
+    </div>
+    <div id="questionsContainer"></div>
+    <div id="resultPanel" class="result-area">
+        <h3>📊 Sınav Sonucunuz</h3>
+        <div class="result-stats" id="resultStats"></div>
+        <button id="closeResult" class="submit-btn" style="background:#2c6e9e;">Yeni Deneme / Kapat</button>
+    </div>
+    <div class="footer-note">⚡ Her soruyu cevapladığınızda anında doğru/yanlış olduğunu görürsünüz!</div>
+</div>
+
+<script>
+const questionsData = [
+{q:"PHP'de bir formdan POST metodu ile gönderilen verileri yakalamak için hangi küresel dizi kullanılır?",o:{A:"$_GET",B:"$_REQUEST",C:"$_POST",D:"$_SERVER",E:"$_FILES"},c:"C"},
+{q:"include ile require arasındaki en temel fark nedir?",o:{A:"include hata verdiğinde kod durur, require devam eder.",B:"require hata verdiğinde Fatal Error üretir ve kod durur; include sadece Warning verir ve kod devam eder.",C:"include sadece HTML dosyaları için, require PHP dosyaları içindir.",D:"include_once daha hızlı çalışır.",E:"Aralarında hiçbir fark yoktur."},c:"B"},
+{q:"Bir dosyanın sayfa içerisinde daha önce dahil edilip edilmediğini kontrol ederek mükerrer yüklemeyi engelleyen fonksiyon hangisidir?",o:{A:"include()",B:"require()",C:"require_once()",D:"import()",E:"load()"},c:"C"},
+{q:"form etiketinde method belirtilmediğinde varsayılan istek türü hangisidir?",o:{A:"POST",B:"PUT",C:"DELETE",D:"GET",E:"CONNECT"},c:"D"},
+{q:"$_GET küresel dizisi verileri nerede taşır?",o:{A:"HTTP Request Body içinde",B:"Çerezlerin içinde",C:"URL adresi üzerinde (Query String)",D:"Sunucu belleğinde",E:"Şifrelenmiş bir dosyada"},c:"C"},
+{q:"Büyük boyutlu verilerin (dosya veya uzun metinler) gönderilmesinde hangi HTTP metodu tercih edilmelidir?",o:{A:"GET",B:"POST",C:"HEAD",D:"OPTIONS",E:"TRACE"},c:"B"},
+{q:"isset() fonksiyonunun görevi nedir?",o:{A:"Değişkenin içeriğini temizler.",B:"Bir değişkenin tanımlı olup olmadığını ve NULL olmadığını kontrol eder.",C:"Değişkeni string tipine dönüştürür.",D:"Değişkeni veritabanına kaydeder.",E:"Değişkeni tamamen siler."},c:"B"},
+{q:"Bir formda enctype='multipart/form-data' özelliği ne zaman kullanılmak zorundadır?",o:{A:"Form POST ile gönderildiğinde",B:"Form içinde şifre alanı olduğunda",C:"Form ile dosya/resim yükleneceği zaman",D:"Formda birden fazla metin alanı olduğunda",E:"Form GET metodu kullandığında"},c:"C"},
+{q:"Formdan yüklenen bir dosyanın bilgilerine (adı, boyutu, geçici yolu) erişmek için hangi küresel dizi kullanılır?",o:{A:"$_POST",B:"$_ENV",C:"$_FILES",D:"$_SERVER",E:"$_SESSION"},c:"C"},
+{q:"PHP'de ekrana çıktı basmak için kullanılan ve geriye değer döndürebilen yapı hangisidir?",o:{A:"echo",B:"print",C:"printf",D:"var_dump",E:"print_r"},c:"B"},
+{q:"Bir değişkenin tipini ve değerini detaylı şekilde ekrana basan fonksiyon hangisidir?",o:{A:"echo",B:"print",C:"var_dump",D:"strip_tags",E:"trim"},c:"C"},
+{q:"URL üzerinden gelen site.php?id=12&kategori=kitap isteğinde 'kitap' verisine nasıl erişilir?",o:{A:"$_POST['kategori']",B:"$_GET['kategori']",C:"$_SERVER['kategori']",D:"$_REQUEST['id']",E:"$_SESSION['kategori']"},c:"B"},
+{q:"empty() fonksiyonu aşağıdaki değerlerden hangisi için true döndürmez?",o:{A:"Boş string",B:"0 (Sayısal sıfır)",C:"null",D:"false",E:"'0' (String sıfır)"},c:"E"},
+{q:"PHP kodlarının sunucu tarafından yorumlanıp tarayıcıya hangi formatta gönderildiği doğrudur?",o:{A:"Sadece saf PHP kodu olarak",B:"Şifrelenmiş binary formatta",C:"HTML, CSS ve JavaScript formatında",D:"XML formatında",E:"SQL sorgusu olarak"},c:"C"},
+{q:"header('Location: anasayfa.php'); kodu ne işe yarar?",o:{A:"Sayfaya anasayfa.php dosyasını dahil eder.",B:"Tarayıcıyı anasayfa.php sayfasına yönlendirir.",C:"Sayfanın üst kısmına başlık yazar.",D:"Veritabanı bağlantısı kurar.",E:"Oturumu kapatır."},c:"B"},
+{q:"$_SERVER['REQUEST_METHOD'] ifadesi neyi döndürür?",o:{A:"Sayfanın dosya yolunu",B:"Kullanıcının IP adresini",C:"Sayfaya yapılan isteğin türünü (GET, POST vb.)",D:"Sunucunun işletim sistemini",E:"PHP versiyonunu"},c:"C"},
+{q:"trim() fonksiyonunun görevi nedir?",o:{A:"String ifadeleri küçük harfe çevirir.",B:"Metnin başındaki ve sonundaki boşlukları temizler.",C:"HTML etiketlerini kaldırır.",D:"Metni şifreler.",E:"Karakter sayısını döndürür."},c:"B"},
+{q:"strip_tags() fonksiyonu ne işe yarar?",o:{A:"Metni tersine çevirir.",B:"Metnin içindeki HTML ve PHP etiketlerini temizler.",C:"Metni veritabanı için güvenli hale getirir.",D:"Metindeki boşlukları siler.",E:"Metni diziye dönüştürür."},c:"B"},
+{q:"htmlspecialchars() fonksiyonunun temel amacı nedir?",o:{A:"Metni MD5 ile şifrelemek.",B:"Özel HTML karakterlerini HTML varlıklarına dönüştürerek XSS açığını önlemek.",C:"SQL sorgularını güvenli hale getirmek.",D:"Büyük harfleri küçük harfe dönüştürmek.",E:"Boşlukları temizlemek."},c:"B"},
+{q:"PHP'de bir sabit tanımlamak için hangi fonksiyon kullanılır?",o:{A:"var",B:"let",C:"define()",D:"const()",E:"set()"},c:"C"},
+{q:"$sayi = '5'; değişkenini tam sayı tipine dönüştürmek için hangisi kullanılır?",o:{A:"intval($sayi) veya (int)$sayi",B:"strval($sayi)",C:"floatval($sayi)",D:"settype($sayi, 'string')",E:"convert($sayi)"},c:"A"},
+{q:"PHP'de dizideki eleman sayısını saymak için hangi fonksiyon kullanılır?",o:{A:"size()",B:"count()",C:"length()",D:"strlen()",E:"sum()"},c:"B"},
+{q:"explode() fonksiyonu ne işe yarar?",o:{A:"Bir diziyi metne dönüştürür.",B:"Bir metni belirli bir ayraca göre bölerek diziye dönüştürür.",C:"Değişkeni bellekten siler.",D:"Rastgele sayı üretir.",E:"Dosya yükleme işlemini başlatır."},c:"B"},
+{q:"implode() fonksiyonu ne işe yarar?",o:{A:"Metni şifreler.",B:"Dizi elemanlarını birleştirerek tek bir metin haline getirir.",C:"Diziyi tersine çevirir.",D:"HTML etiketlerini temizler.",E:"Dosya siler."},c:"B"},
+{q:"PHP'de satır sonuna konulması zorunlu olan karakter hangisidir?",o:{A:":",B:".",C:";",D:",",E:"/"},c:"C"},
+{q:"OOP'de bir sınıftan türetilen canlı örneğe ne ad verilir?",o:{A:"Fonksiyon",B:"Metot",C:"Nesne (Object)",D:"Özellik",E:"Kalıtım"},c:"C"},
+{q:"Sınıf içerisinde tanımlanan değişkenlere ne ad verilir?",o:{A:"Metot",B:"Fonksiyon",C:"Özellik / Property",D:"Sabit",E:"Kurucu"},c:"C"},
+{q:"Bir nesne new ile oluşturulduğunda otomatik çalışan ilk metot hangisidir?",o:{A:"__destruct()",B:"__call()",C:"__construct()",D:"__get()",E:"__toString()"},c:"C"},
+{q:"Nesne bellekten kaldırıldığında en son çalışan metot hangisidir?",o:{A:"__construct()",B:"__destruct()",C:"__unset()",D:"__invoke()",E:"__clone()"},c:"B"},
+{q:"Sınıf içindeki özelliklere nesne içinden erişmek için kullanılan anahtar kelime hangisidir?",o:{A:"static",B:"$this",C:"parent",D:"self",E:"global"},c:"B"},
+{q:"public erişim belirleyicisinin anlamı nedir?",o:{A:"Sadece tanımlandığı sınıf içinden erişilebilir.",B:"Sadece alt sınıflardan erişilebilir.",C:"Her yerden erişilebilir.",D:"Sadece aynı namespace içinden erişilebilir.",E:"Hiçbir yerden erişilemez."},c:"C"},
+{q:"Sadece tanımlandığı sınıf içinden erişilebilen erişim belirleyicisi hangisidir?",o:{A:"public",B:"protected",C:"private",D:"static",E:"global"},c:"C"},
+{q:"protected erişim belirleyicisinin özelliği nedir?",o:{A:"Sadece sınıf dışından erişilir.",B:"Tanımlandığı sınıf ve alt sınıflardan erişilebilir.",C:"Herkese açıktır.",D:"Otomatik yüklenir.",E:"Değiştirilemez sabittir."},c:"B"},
+{q:"Bir sınıfın başka bir sınıftan miras almasını sağlayan anahtar kelime hangisidir?",o:{A:"implements",B:"abstract",C:"extends",D:"interface",E:"use"},c:"C"},
+{q:"Nesne oluşturmadan sınıf adı üzerinden erişilebilen metotlara ne ad verilir?",o:{A:"Private",B:"Static",C:"Abstract",D:"Kurucu",E:"Dinamik"},c:"B"},
+{q:"Sınıf içindeki static bir özelliğe sınıf içinden erişirken hangisi kullanılır?",o:{A:"$this->",B:"self::",C:"parent::",D:"static->",E:"object->"},c:"B"},
+{q:"Üst sınıfın metotlarına alt sınıftan erişmek için hangi anahtar kelime kullanılır?",o:{A:"self",B:"this",C:"parent",D:"super",E:"root"},c:"C"},
+{q:"spl_autoload_register() fonksiyonunun amacı nedir?",o:{A:"Veritabanı tablolarını silmek.",B:"Sınıf çağrıldığında dosyayı otomatik dahil etmek.",C:"Oturumları başlatmak.",D:"Form verilerini temizlemek.",E:"Sayfayı yenilemek."},c:"B"},
+{q:"Aynı isimli sınıfların çakışmasını önleyen yapıya ne denir?",o:{A:"Kalıtım",B:"Kapsülleme",C:"Namespace",D:"Interface",E:"Trait"},c:"C"},
+{q:"Entity sınıflarının genel amacı nedir?",o:{A:"SQL sorguları çalıştırmak.",B:"Veritabanı tablolarını modellemek.",C:"Oturum kontrolü yapmak.",D:"HTML çıktısı üretmek.",E:"Şifre doğrulamak."},c:"B"},
+{q:"final anahtar kelimesi ile tanımlanan sınıfın özelliği nedir?",o:{A:"Nesne üretilemez.",B:"Miras alınamaz.",C:"Tüm metotlar gizli olur.",D:"Veritabanına bağlanamaz.",E:"Bellekten silinemez."},c:"B"},
+{q:"Gövdesi olmayan metotlar barındıran ve sözleşme dayatan yapı hangisidir?",o:{A:"Class",B:"Trait",C:"Interface",D:"Entity",E:"Static Class"},c:"C"},
+{q:"PHP'de çoklu kalıtım benzeri yetenek kazandıran yapıya ne denir?",o:{A:"Interface",B:"Namespace",C:"Trait",D:"Abstract",E:"Entity"},c:"C"},
+{q:"abstract sınıflarla ilgili hangisi doğrudur?",o:{A:"new ile nesnesi oluşturulamaz.",B:"İçinde gövdeli metot bulunamaz.",C:"Kalıtım yapılamaz.",D:"Sadece static metot bulunur.",E:"Sadece veritabanı içindir."},c:"A"},
+{q:"Sınıf içindeki bir sabite dışarıdan nasıl erişilir?",o:{A:"SinifAdi->SABIT",B:"SinifAdi::SABIT",C:"$this->SABIT",D:"SinifAdi::$SABIT",E:"get(SABIT)"},c:"B"},
+{q:"Kapsülleme ilkesinin temel amacı nedir?",o:{A:"Daha hızlı çalışmak.",B:"Verileri private yaparak kontrollü erişim sağlamak.",C:"Miras almayı kolaylaştırmak.",D:"Bağlantı sayısını azaltmak.",E:"Kodu küçültmek."},c:"B"},
+{q:"$code = new Classes\\code(); satırı neyi ifade eder?",o:{A:"Classes namespace'indeki code sınıfından nesne türetir.",B:"Bir fonksiyonu tetikler.",C:"Verileri siler.",D:"Session başlatır.",E:"HTML açar."},c:"A"},
+{q:"Alt sınıfta üst sınıfın metodunu ezme işlemine ne denir?",o:{A:"Overloading",B:"Encapsulation",C:"Overriding",D:"Autoloading",E:"Casting"},c:"C"},
+{q:"Sihirli metotlar hangi karakterlerle başlar?",o:{A:"$$",B:"__",C:"//",D:"::",E:"@@"},c:"B"},
+{q:"echo $nesne; çalıştırıldığında hangi sihirli metot tetiklenir?",o:{A:"__construct()",B:"__invoke()",C:"__toString()",D:"__call()",E:"__get()"},c:"C"},
+{q:"PDO'nun açılımı nedir?",o:{A:"PHP Data Objects",B:"PHP Database Optimizer",C:"Program Data Output",D:"Portable Data Object",E:"Php Data Oregon"},c:"A"},
+{q:"Veritabanı hatlarını yakalamak için hangi yapı kullanılır?",o:{A:"if-else",B:"switch-case",C:"try-catch",D:"foreach",E:"while"},c:"C"},
+{q:"PDO bağlantı hatasında fırlatılan istisna sınıfı hangisidir?",o:{A:"Exception",B:"Error",C:"PDOException",D:"SQLException",E:"ConnException"},c:"C"},
+{q:"mysql:host=localhost;dbname=proje ifadesine ne ad verilir?",o:{A:"SQL Sorgusu",B:"DSN",C:"Veri Tipi",D:"Namespace",E:"Entity"},c:"B"},
+{q:"SQL Injection'ı önlemek için PDO'da hangi mekanizma kullanılır?",o:{A:"query()",B:"exec()",C:"Prepared Statements",D:"strip_tags()",E:"md5()"},c:"C"},
+{q:"Sorgudaki ? işareti neyi temsil eder?",o:{A:"Rastgele sayı",B:"SQL hatası",C:"Parametre yer tutucusu",D:"Tablo adı",E:"Alt sorgu"},c:"C"},
+{q:"Hazırlanan sorguyu çalıştırmak için hangi metot kullanılır?",o:{A:"fetch()",B:"execute()",C:"query()",D:"run()",E:"bind()"},c:"B"},
+{q:"Etkilenen satır sayısını almak için hangi PDO metodu kullanılır?",o:{A:"count()",B:"num_rows()",C:"rowCount()",D:"size()",E:"fetchAll()"},c:"C"},
+{q:"Verileri nesne olarak çekmek için hangi metot kullanılır?",o:{A:"fetch(PDO::FETCH_ASSOC)",B:"fetchObject()",C:"fetchAll()",D:"fetchColumn()",E:"rowCount()"},c:"B"},
+{q:"Tüm satırları tek seferde dizi olarak almak için hangi metot kullanılır?",o:{A:"fetch()",B:"fetchObject()",C:"fetchAll()",D:"readAll()",E:"getRows()"},c:"C"},
+{q:"Verilerin kalıcı silinmeyip durum güncellenmesine ne denir?",o:{A:"Hard Delete",B:"Soft Delete",C:"Truncate",D:"Cascade Delete",E:"Drop"},c:"B"},
+{q:"Son eklenen kaydın ID'sini döndüren PDO metodu hangisidir?",o:{A:"rowCount()",B:"lastInsertId()",C:"fetchId()",D:"getId()",E:"maxId()"},c:"B"},
+{q:"execute([$id, $ad]) dizisi sorguya hangi sırayla gönderilir?",o:{A:"Alfabetik",B:"? sırasına göre",C:"Rastgele",D:"Ters sırada",E:"Kolon sırasına göre"},c:"B"},
+{q:"Hata modunu exception fırlatacak şekilde ayarlamak için?",o:{A:"PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION",B:"PDO::ATTR_ERRMODE => PDO::ERRMODE_SILENT",C:"PDO::ATTR_ERRMODE => PDO::ERRMODE_WARNING",D:"PDO::ERRMODE => true",E:"PDO::DEBUG => 1"},c:"A"},
+{q:"INSERT, UPDATE, DELETE için ham sorgu çalıştıran PDO metodu?",o:{A:"query()",B:"exec()",C:"prepare()",D:"fetch()",E:"execute()"},c:"B"},
+{q:"Adlandırılmış parametre kullanımı hangisinde doğrudur?",o:{A:"WHERE ad = ?",B:"WHERE ad = $ad",C:"WHERE ad = :ad",D:"WHERE ad = %ad%",E:"WHERE ad = @ad"},c:"C"},
+{q:"fetch(PDO::FETCH_ASSOC) ne döndürür?",o:{A:"Object",B:"Associative Array",C:"Indexed Array",D:"XML",E:"Boş nesne"},c:"B"},
+{q:"PDO sorgu nesnesini kapatmak için hangi metot kullanılır?",o:{A:"close()",B:"end()",C:"closeCursor()",D:"free()",E:"unset()"},c:"C"},
+{q:"Transaction mekanizması ne işe yarar?",o:{A:"Sorguları hazırlar",B:"İşlemleri tek pakette yapar, hata olursa geri alır",C:"Verileri getirir",D:"Otomatik yükler",E:"Bağlantı kurar"},c:"B"},
+{q:"SQL'de kayıt güncellemek için hangi komut kullanılır?",o:{A:"INSERT",B:"ALTER",C:"UPDATE",D:"MODIFY",E:"REPLACE"},c:"C"},
+{q:"WHERE sil=2 sorgusu ne anlama gelir?",o:{A:"ID'si 2 olanlar",B:"Silinmemiş aktif kayıtlar",C:"Silinmiş kayıtlar",D:"İlk 2 kayıt",E:"Tüm verileri siler"},c:"B"},
+{q:"Sıralama yapmak için hangi ifade kullanılır?",o:{A:"GROUP BY",B:"HAVING",C:"ORDER BY",D:"LIMIT",E:"SORT"},c:"C"},
+{q:"Satır sayısını kısıtlamak için hangi kelime kullanılır?",o:{A:"TOP",B:"COUNT",C:"LIMIT",D:"WHERE",E:"MAX"},c:"C"},
+{q:"Tekrarsız kayıtları listelemek için hangi anahtar kelime kullanılır?",o:{A:"DISTINCT",B:"UNIQUE",C:"ALL",D:"GROUP",E:"SINGLE"},c:"A"},
+{q:"PDO'da şifre boş ise ne yazılır?",o:{A:"null veya ''",B:"false",C:"0",D:"'root'",E:"'password'"},c:"A"},
+{q:"SQL Injection açığı nedir?",o:{A:"XSS",B:"CSRF",C:"SQL komutu sızdırma",D:"Session çalma",E:"Kaba kuvvet"},c:"C"},
+{q:"XSS açığı nedir?",o:{A:"SQL Injection",B:"Tarayıcıda script çalıştırma",C:"Dosya yükleme",D:"DDOS",E:"Aracı saldırı"},c:"B"},
+{q:"(int)$_GET['id'] işlemine ne ad verilir?",o:{A:"Şifreleme",B:"Kapsülleme",C:"Type Casting",D:"Filtreleme",E:"Regex"},c:"C"},
+{q:"XSS önlemek için hangi fonksiyon kullanılır?",o:{A:"strip_tags()",B:"htmlspecialchars()",C:"md5()",D:"sha1()",E:"trim()"},c:"B"},
+{q:"Şifreleri düz metin kaydetmek neden tehlikelidir?",o:{A:"Yavaş çalışır",B:"Veritabanı ele geçince şifreler okunur",C:"PDO kabul etmez",D:"Session'ı bozar",E:"SQL Injection açar"},c:"B"},
+{q:"Şifre hash'lemek için hangi fonksiyon tercih edilir?",o:{A:"md5()",B:"sha1()",C:"password_hash()",D:"base64_encode()",E:"crypt()"},c:"C"},
+{q:"Hash doğrulama için hangi fonksiyon kullanılır?",o:{A:"password_check()",B:"password_verify()",C:"md5_verify()",D:"confirm()",E:"strcmp()"},c:"B"},
+{q:"Regex hangi amaçla kullanılır?",o:{A:"SQL",B:"PDO",C:"Desen kontrolü",D:"Session",E:"Autoload"},c:"C"},
+{q:"CSRF açığı nedir?",o:{A:"SQL Injection",B:"Kullanıcı adına istek yapma",C:"Kaba kuvvet",D:"Kimlik avı",E:"XSS"},c:"B"},
+{q:"CSRF önlemek için ne kullanılır?",o:{A:"Session ID",B:"API Key",C:"CSRF Token",D:"Cookie",E:"Salt"},c:"C"},
+{q:"HttpOnly çerez ayarı ne işe yarar?",o:{A:"HTTPS zorlar",B:"JavaScript erişimini engeller",C:"SameSite",D:"Yol belirtir",E:"Domain belirtir"},c:"C"},
+{q:"Secure çerez ayarı ne işe yarar?",o:{A:"JavaScript engeller",B:"Sadece HTTPS'te gönderilir",C:"SameSite",D:"Süre belirtir",E:"Boyut sınırlar"},c:"B"},
+{q:"preg_match() fonksiyonu ne yapar?",o:{A:"Metin birleştirir",B:"Regex ile eşleşme kontrolü",C:"Hash'ler",D:"Yönlendirir",E:"Etiket temizler"},c:"B"},
+{q:"Regex'te ^ ve $ ne anlama gelir?",o:{A:"Sayı ve Harf",B:"Boşluk ve Tab",C:"Başlangıç ve Bitiş",D:"Özel karakter",E:"Büyük/Küçük harf"},c:"C"},
+{q:"(?=.*[A-Z]) ifadesi ne anlama gelir?",o:{A:"En az bir büyük harf",B:"Büyük harfle başla",C:"Sadece büyük harf",D:"Büyük harf yasak",E:"7 karakter"},c:"A"},
+{q:"Brute Force saldırısı nedir?",o:{A:"SQL Injection",B:"Şifre deneme saldırısı",C:"XSS",D:"Dosya sızdırma",E:"CSRF"},c:"B"},
+{q:"Brute Force önlemek için ne yapılmalı?",o:{A:"strip_tags()",B:"IP kilitleme / CAPTCHA",C:"ob_start()",D:"GET kullanma",E:"final yapmak"},c:"B"},
+{q:"Dosya yükleme açığı nedir?",o:{A:"SQL Injection",B:"Zararlı script yükleme",C:"XSS",D:"CSRF",E:"Session çalma"},c:"B"},
+{q:"Sadece uzantı kontrolü neden yetersizdir?",o:{A:"Yavaştır",B:"resim.jpg.php yapılabilir",C:"PDO desteklemez",D:"Çerez silinebilir",E:"PHP değiştirir"},c:"B"},
+{q:"Input temizleme işlemine ne denir?",o:{A:"Data Binding",B:"Sanitization/Validation",C:"Encapsulation",D:"Autoloading",E:"Type Casting"},c:"B"},
+{q:"MD5 ve SHA1 neden güvensizdir?",o:{A:"PHP'den kalktı",B:"Yavaş",C:"Hızlı kırılabilir",D:"Sayı şifreler",E:"Session'ı bozar"},c:"C"},
+{q:"Tek tırnak kontrolsüz kullanımı hangi açığa yol açar?",o:{A:"XSS",B:"CSRF",C:"SQL Injection",D:"Session Hijacking",E:"Buffer Overflow"},c:"C"},
+{q:"Hata mesajlarını göstermek neden risklidir?",o:{A:"Yavaşlatır",B:"Veritabanı bilgisi sızdırır",C:"Tasarım bozar",D:"Google engeller",E:"Session sonlandırır"},c:"B"},
+{q:"Temizleme fonksiyonunun amacı nedir?",o:{A:"Veri silmek",B:"Girdileri güvenli hale getirmek",C:"Token üretmek",D:"MD5 çevirmek",E:"Sayfa yenilemek"},c:"B"},
+{q:"Form işlemede ilk hangi kontrol yapılmalı?",o:{A:"MD5 kontrolü",B:"isset() ve method kontrolü",C:"Veritabanına gönder",D:"session_destroy()",E:"Nesne imha"},c:"B"},
+{q:"HTTP'nin stateless olması ne demektir?",o:{A:"Ücretsiz",B:"İstekler bağımsızdır",C:"Statik sayfa",D:"Kesilemez",E:"Sınıf kullanılmaz"},c:"B"},
+{q:"Server-side durum yönetimi hangisidir?",o:{A:"Cookie",B:"LocalStorage",C:"Session",D:"Database",E:"Constant"},c:"C"},
+{q:"Client-side durum yönetimi hangisidir?",o:{A:"Session",B:"Cookie",C:"Property",D:"Instance",E:"Buffer"},c:"B"},
+{q:"Session başlatmak için hangi fonksiyon kullanılır?",o:{A:"session_start()",B:"session_create()",C:"session_open()",D:"ob_start()",E:"session_init()"},c:"A"},
+{q:"Session değişkenini silmek için ne kullanılır?",o:{A:"session_destroy()",B:"unset()",C:"delete()",D:"clear()",E:"remove()"},c:"B"},
+{q:"Tüm session'ı sonlandırmak için ne kullanılır?",o:{A:"unset()",B:"session_destroy()",C:"session_end()",D:"ob_clean()",E:"session_close()"},c:"B"},
+{q:"PHPSESSID nerede saklanır?",o:{A:"URL'de",B:"Geçici çerezde",C:"Veritabanında",D:"HTML içinde",E:"Kurucuda"},c:"B"},
+{q:"session.use_only_cookies ayarı ne işe yarar?",o:{A:"Veritabanına kaydeder",B:"Session ID'yi sadece çerezde taşır",C:"Çerezleri kapatır",D:"Süreyi uzatır",E:"Çıktıyı engeller"},c:"B"},
+{q:"Cookie tanımlamak için hangi fonksiyon kullanılır?",o:{A:"setcookie()",B:"createcookie()",C:"$_COOKIE[]",D:"cookie_start()",E:"add_cookie()"},c:"A"},
+{q:"1 gün kalıcı cookie için expire değeri nedir?",o:{A:"3600",B:"time() + 86400",C:"time() + 24",D:"86400",E:"time() - 3600"},c:"B"},
+{q:"Cookie silmek için ne yapılır?",o:{A:"delete_cookie()",B:"Geçmiş zaman ayarlanır",C:"session_destroy()",D:"Bilgisayar kapatılır",E:"unset()"},c:"B"},
+{q:"Cookie okumak için hangi dizi kullanılır?",o:{A:"$_SESSION",B:"$_POST",C:"$_COOKIE",D:"$_SERVER",E:"$_REQUEST"},c:"C"},
+{q:"ob_start() ne işe yarar?",o:{A:"Şifreler",B:"Çıktıyı tamponlar",C:"Bağlanır",D:"Sıkıştırır",E:"Hataları gizler"},c:"B"},
+{q:"Tamponu temizleyip kapatan fonksiyon hangisidir?",o:{A:"ob_start()",B:"ob_end_flush()",C:"ob_clean()",D:"flush()",E:"exit()"},c:"B"},
+{q:"Admin sayfalarında rütbe kontrolü neden yapılır?",o:{A:"Tasarım için",B:"Yetkisiz erişimi engellemek",C:"Rütbe vermek",D:"Güncelleme",E:"Çerez temizlemek"},c:"B"},
+{q:"Login bilgisi nereye kaydedilir?",o:{A:"$_GET",B:"$_SESSION",C:"$_SERVER",D:"HTML yorum",E:"Parametre"},c:"B"},
+{q:"session_start() olmadan $_SESSION kullanılırsa ne olur?",o:{A:"Hata verir, kaydedilmez",B:"Veritabanına yazılır",C:"Otomatik başlar",D:"Kilitlenir",E:"Çereze yazılır"},c:"A"},
+{q:"Session Hijacking nedir?",o:{A:"SQL Injection",B:"Session ID çalma",C:"Brute Force",D:"XSS",E:"DOS"},c:"B"},
+{q:"Session ID yenilemek için hangi fonksiyon kullanılır?",o:{A:"session_destroy()",B:"session_regenerate_id()",C:"session_id()",D:"session_unset()",E:"ob_start()"},c:"B"},
+{q:"session_id() ne döndürür?",o:{A:"Rütbe",B:"Session ID değeri",C:"Ziyaretçi sayısı",D:"Şifre",E:"IP adresi"},c:"B"},
+{q:"Cookie boyut sınırı yaklaşık nedir?",o:{A:"Sınırsız",B:"4 KB",C:"1 MB",D:"512 Byte",E:"10 MB"},c:"B"},
+{q:"Session verileri nerede saklanır?",o:{A:"Tarayıcıda",B:"Sunucuda dosya olarak",C:"Veritabanında",D:"Proje klasöründe",E:"Çerez içinde"},c:"B"},
+{q:"Beni Hatırla özelliği hangi mekanizma ile yapılır?",o:{A:"Session",B:"Uzun ömürlü Cookie",C:"ob_start()",D:"require_once",E:"Prepared Statements"},c:"B"},
+{q:"logout metodunda ne yapılmalıdır?",o:{A:"Sadece yönlendirme",B:"Session temizle, çerez sıfırla, yönlendir",C:"Veritabanından sil",D:"Sayfa yenile",E:"Nesneyi dondur"},c:"B"},
+{q:"Kodu durdurmak için hangi komut kullanılır?",o:{A:"stop",B:"break",C:"exit() veya die()",D:"return",E:"end"},c:"C"},
+{q:"Sadece eşleşen satırları getiren JOIN türü?",o:{A:"LEFT JOIN",B:"RIGHT JOIN",C:"INNER JOIN",D:"FULL JOIN",E:"CROSS JOIN"},c:"C"},
+{q:"Sol tablonun tümünü getiren JOIN türü?",o:{A:"INNER JOIN",B:"LEFT JOIN",C:"RIGHT JOIN",D:"OUTER JOIN",E:"UNION"},c:"B"},
+{q:"Sağ tablonun tümünü getiren JOIN türü?",o:{A:"LEFT JOIN",B:"RIGHT JOIN",C:"INNER JOIN",D:"NATURAL JOIN",E:"Subquery"},c:"B"},
+{q:"COUNT() fonksiyonu ne yapar?",o:{A:"Toplar",B:"Satır sayısını verir",C:"En büyüğü bulur",D:"Listeler",E:"Tabloyu siler"},c:"B"},
+{q:"CASE WHEN yapısı ne işe yarar?",o:{A:"Koşullu toplama/sayma",B:"Çarpma",C:"Silme",D:"Optimizasyon",E:"Güncelleme"},c:"A"},
+{q:"Subquery nedir?",o:{A:"JOIN",B:"İç içe SELECT sorgusu",C:"View",D:"Index",E:"Procedure"},c:"B"},
+{q:"GROUP BY üzerinde filtre için hangi kelime kullanılır?",o:{A:"HAVING",B:"WHEREIN",C:"LIKE",D:"ORDER",E:"LIMIT"},c:"A"},
+{q:"Foreign Key nedir?",o:{A:"Primary Key",B:"Diğer tablodaki anahtarı temsil eden kolon",C:"Unique Key",D:"Candidate Key",E:"Composite Key"},c:"B"},
+{q:"Metin araması için hangi operatör kullanılır?",o:{A:"=",B:"IN",C:"LIKE",D:"BETWEEN",E:"EXISTS"},c:"C"},
+{q:"IN (1,3,5) ifadesinin anlamı nedir?",o:{A:"1-5 arası",B:"Sadece 1,3 veya 5",C:"1,3,5 olmayanlar",D:"Toplar",E:"Hata"},c:"B"},
+{q:"Ortalama almak için hangi fonksiyon kullanılır?",o:{A:"SUM()",B:"COUNT()",C:"AVG()",D:"MIN()",E:"MAX()"},c:"C"},
+{q:"Boş değer girilmesini engelleyen constraint hangisidir?",o:{A:"UNIQUE",B:"PRIMARY KEY",C:"NOT NULL",D:"DEFAULT",E:"CHECK"},c:"C"},
+{q:"DELETE FROM tablo ne yapar?",o:{A:"Tabloyu siler",B:"Tüm satırları siler",C:"Yapıyı değiştirir",D:"İlk satırı siler",E:"Hata verir"},c:"B"},
+{q:"Tabloyu tamamen silmek için hangi komut?",o:{A:"DELETE",B:"TRUNCATE",C:"DROP TABLE",D:"REMOVE",E:"ALTER"},c:"C"},
+{q:"Verileri silip sayacı sıfırlayan komut?",o:{A:"DELETE",B:"TRUNCATE TABLE",C:"DROP",D:"ALTER",E:"UPDATE"},c:"B"},
+{q:"INNER JOIN ile iki tabloyu birleştirmenin faydası?",o:{A:"Renkli görünür",B:"İlişkili verileri tek sorguda çeker",C:"Şifre doğrular",D:"Süre uzatır",E:"Yeni kayıt ekler"},c:"B"},
+{q:"BETWEEN 100 AND 500 ifadesinin anlamı?",o:{A:"100 veya 500",B:"100-500 arası (dahil)",C:"Toplar",D:"100'den küçük",E:"500'den büyük"},c:"B"},
+{q:"Arama hızlandırmak için kullanılan yapı?",o:{A:"View",B:"Trigger",C:"Index",D:"Primary Key",E:"Foreign Key"},c:"C"},
+{q:"İki sorguyu birleştirmek için hangi kelime?",o:{A:"JOIN",B:"UNION",C:"SUBQUERY",D:"GROUP BY",E:"HAVING"},c:"B"},
+{q:"Takma ad vermek için hangi anahtar kelime?",o:{A:"LIKE",B:"IN",C:"AS",D:"WITH",E:"TO"},c:"C"},
+{q:"Veri boş ise ne kontrolü yapılmalı?",o:{A:"if(empty($veri))",B:"exit()",C:"ob_start()",D:"session_destroy()",E:"define()"},c:"A"},
+{q:"ACID'de Atomicity ne demektir?",o:{A:"Şifreli saklama",B:"Ya hep ya hiç (Transaction)",C:"Hızlı çalışma",D:"Yedekleme",E:"Rütbe"},c:"B"},
+{q:"Primary Key nedir?",o:{A:"Foreign Key",B:"Benzersiz ve NULL alamayan anahtar",C:"Unique Key",D:"Index",E:"Default Key"},c:"B"},
+{q:"LIKE 'A%' ifadesinin anlamı?",o:{A:"Sadece 'A'",B:"A ile başlayan",C:"A ile biten",D:"İçinde A geçen",E:"5 karakter"},c:"B"},
+{q:"Bağlantı bilgilerini tek dosyada toplamak hangi prensip?",o:{A:"DRY (Kendini Tekrar Etme)",B:"Encapsulation",C:"Polimorfizm",D:"Type Casting",E:"Output Buffering"},c:"A"}
+];
+
+const totalQuestions = questionsData.length;
+let userAnswers = new Array(totalQuestions).fill(null);
+let answerStatus = new Array(totalQuestions).fill(null); // 'correct', 'wrong', null
+
+const container = document.getElementById('questionsContainer');
+const answeredSpan = document.getElementById('answeredCountDisplay');
+const scoreSpan = document.getElementById('scoreDisplay');
+const submitBtn = document.getElementById('submitExam');
+const resetBtn = document.getElementById('resetExam');
+const resultPanel = document.getElementById('resultPanel');
+const resultStats = document.getElementById('resultStats');
+const closeResultBtn = document.getElementById('closeResult');
+
+function updateStats() {
+    const answered = userAnswers.filter(a => a !== null).length;
+    const correctCount = answerStatus.filter(s => s === 'correct').length;
+    const percent = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
+    answeredSpan.innerText = `✅ Cevaplanan: ${answered} / ${totalQuestions}`;
+    scoreSpan.innerText = `🎯 Anlık Başarı: ${percent}%`;
+}
+
+function checkAnswer(qIdx, selectedLetter) {
+    const isCorrect = (selectedLetter === questionsData[qIdx].c);
+    answerStatus[qIdx] = isCorrect ? 'correct' : 'wrong';
+    updateStats();
+    
+    // Geri bildirim elementini güncelle
+    const feedbackDiv = document.getElementById(`feedback-${qIdx}`);
+    if (feedbackDiv) {
+        if (isCorrect) {
+            feedbackDiv.innerHTML = '✅ Doğru!';
+            feedbackDiv.className = 'feedback correct';
+        } else {
+            const correctAnswer = questionsData[qIdx].c;
+            const correctText = questionsData[qIdx].o[correctAnswer];
+            feedbackDiv.innerHTML = `❌ Yanlış! Doğru cevap: ${correctAnswer}) ${correctText}`;
+            feedbackDiv.className = 'feedback wrong';
+        }
+    }
+}
+
+function renderQuestions() {
+    let html = '';
+    questionsData.forEach((q, idx) => {
+        const qNumber = idx + 1;
+        const selected = userAnswers[idx];
+        const status = answerStatus[idx];
+        html += `<div class="question-card" id="card-${idx}">
+                    <div class="question-text"><strong>${qNumber}.</strong> ${q.q}</div>
+                    <div class="options">`;
+        const letters = ['A','B','C','D','E'];
+        for (let letter of letters) {
+            if (!q.o[letter]) continue;
+            const checked = (selected === letter) ? 'checked' : '';
+            html += `<label class="option">
+                        <input type="radio" name="q${idx}" value="${letter}" ${checked} data-qidx="${idx}">
+                        <span class="option-letter">${letter})</span>
+                        <span class="option-text">${q.o[letter]}</span>
+                     </label>`;
+        }
+        html += `</div><div id="feedback-${idx}" class="feedback `;
+        if (status === 'correct') html += `correct">✅ Doğru!`;
+        else if (status === 'wrong') {
+            const correctAnswer = q.c;
+            const correctText = q.o[correctAnswer];
+            html += `wrong">❌ Yanlış! Doğru cevap: ${correctAnswer}) ${correctText}`;
+        } else html += `" style="display:none;">`;
+        html += `</div></div>`;
+    });
+    container.innerHTML = html;
+    
+    document.querySelectorAll('input[type="radio"]').forEach(radio => {
+        radio.addEventListener('change', (e) => {
+            const idx = parseInt(e.target.getAttribute('data-qidx'));
+            const val = e.target.value;
+            userAnswers[idx] = val;
+            checkAnswer(idx, val);
+            
+            // Feedback div'ini göster
+            const feedbackDiv = document.getElementById(`feedback-${idx}`);
+            if (feedbackDiv) feedbackDiv.style.display = 'inline-block';
+        });
+    });
+    updateStats();
+}
+
+function showResults() {
+    const correctCount = answerStatus.filter(s => s === 'correct').length;
+    const wrongCount = answerStatus.filter(s => s === 'wrong').length;
+    const emptyCount = totalQuestions - correctCount - wrongCount;
+    const percent = ((correctCount / totalQuestions) * 100).toFixed(2);
+    resultStats.innerHTML = `<div class="stat-badge">✅ DOĞRU: ${correctCount}</div>
+                             <div class="stat-badge">❌ YANLIŞ: ${wrongCount}</div>
+                             <div class="stat-badge">⚪ BOŞ: ${emptyCount}</div>
+                             <div class="stat-badge">📈 BAŞARI: %${percent}</div>`;
+    resultPanel.style.display = 'block';
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+}
+
+function resetExam() {
+    if (confirm('Tüm cevaplarınız silinecek. Emin misiniz?')) {
+        userAnswers.fill(null);
+        answerStatus.fill(null);
+        renderQuestions();
+        resultPanel.style.display = 'none';
+    }
+}
+
+submitBtn.addEventListener('click', showResults);
+resetBtn.addEventListener('click', resetExam);
+closeResultBtn.addEventListener('click', () => { resultPanel.style.display = 'none'; });
+renderQuestions();
+</script>
+</body>
+</html>
